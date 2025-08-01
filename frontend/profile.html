@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ENIGMA – Cognitive Profile</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background-color: #000;
+      font-family: 'Inter', sans-serif;
+      color: #f8fafc;
+    }
+    .glow-text {
+      text-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
+    }
+    .glow-box {
+      box-shadow: 0 0 15px rgba(16, 185, 129, 0.3);
+    }
+    .gauge-container {
+      width: 100%;
+      height: 20px;
+      background-color: #1f2937;
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+    }
+    .gauge-fill {
+      height: 100%;
+      border-radius: 10px;
+      background: linear-gradient(90deg, #3b82f6, #10b981);
+      transition: width 0.5s ease;
+    }
+    .captcha-code {
+      font-family: 'Courier New', monospace;
+      letter-spacing: 5px;
+      font-size: 1.5rem;
+      background: linear-gradient(45deg, #1f2937, #111827);
+      padding: 0.5rem 1rem;
+      border-radius: 0.25rem;
+      user-select: none;
+    }
+    .toast {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 1rem;
+      background-color: #10b981;
+      color: white;
+      border-radius: 0.5rem;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      transform: translateY(-100px);
+      opacity: 0;
+      transition: all 0.3s ease;
+      z-index: 100;
+    }
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    .profile-card {
+      background: linear-gradient(135deg, #111827, #1f2937);
+      border: 1px solid #374151;
+      transition: all 0.3s ease;
+    }
+    .profile-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 25px rgba(16, 185, 129, 0.2);
+    }
+    .thinking-bubble {
+      position: relative;
+      background-color: #1f2937;
+      border-radius: 1rem;
+      padding: 1rem;
+      margin: 1rem 0;
+    }
+    .thinking-bubble:after {
+      content: '';
+      position: absolute;
+      bottom: -10px;
+      left: 20px;
+      border-width: 10px 10px 0;
+      border-style: solid;
+      border-color: #1f2937 transparent;
+    }
+    .ai-loading {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(255,255,255,.3);
+      border-radius: 50%;
+      border-top-color: #10b981;
+      animation: spin 1s ease-in-out infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+  <!-- Main Container -->
+  <div class="w-full max-w-4xl mx-auto">
+    <!-- Header -->
+    <div class="text-center mb-8">
+      <h1 class="text-4xl font-extrabold mb-2">
+        <span class="bg-gradient-to-b from-white to-blue-500 bg-clip-text text-transparent">ENIGMA</span>
+        <span class="text-green-400 glow-text">Profile</span>
+      </h1>
+      <p class="text-gray-400">Your AI-powered cognitive learning companion</p>
+    </div>
+
+    <!-- Auth Tabs -->
+    <div class="flex justify-center mb-8">
+      <div class="inline-flex rounded-md shadow-sm" role="group">
+        <button id="loginTabBtn" onclick="showTab('login')" class="px-4 py-2 text-sm font-medium rounded-l-lg bg-green-600 text-white">
+          Login
+        </button>
+        <button id="signupTabBtn" onclick="showTab('signup')" class="px-4 py-2 text-sm font-medium bg-gray-700 text-gray-300 hover:bg-gray-600">
+          Sign Up
+        </button>
+        <button id="profileTabBtn" onclick="showTab('profile')" class="px-4 py-2 text-sm font-medium rounded-r-lg bg-gray-700 text-gray-300 hover:bg-gray-600">
+          Cognitive Profile
+        </button>
+      </div>
+    </div>
+
+    <!-- Login Form -->
+    <div id="loginForm" class="bg-gray-900 rounded-xl p-6 glow-box mb-8">
+      <h2 class="text-2xl font-bold text-green-400 mb-6">Welcome Back</h2>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-gray-300 mb-2">Email</label>
+          <input type="email" id="loginEmail" class="w-full px-4 py-2 rounded-lg bg-gray-800 border border-gray-700 focus:border-green-500 focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-gray-300 mb-2">Password</label>
+          <input type="password" id="loginPassword" class="w-full px-4 py-2 rounded-lg bg-gray-800 border border-gray-700 focus:border-green-500 focus:outline-none">
+        </div>
+        <div class="flex items-center space-x-4">
+          <div>
+            <label class="block text-gray-300 mb-2">CAPTCHA</label>
+            <div class="flex items-center space-x-2">
+              <input type="text" id="loginCaptchaInput" class="w-32 px-4 py-2 rounded-lg bg-gray-800 border border-gray-700 focus:border-green-500 focus:outline-none">
+              <span id="loginCaptchaCode" class="captcha-code text-green-400"></span>
+              <button onclick="generateCaptcha('login')" class="text-gray-400 hover:text-green-400">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                  <path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <button onclick="loginUser()" class="w-full mt-6 px-6 py-3 rounded-lg bg-gradient-to-r from-blue-500 to-green-500 text-white font-semibold hover:from-blue-600 hover:to-green-600 transition-all">
+          Login with Veronica AI
+        </button>
+      </div>
+    </div>
+
+    <!-- Signup Form -->
+    <div id="signupForm" class="bg-gray-900 rounded-xl p-6 glow-box mb-8 hidden">
+      <h2 class="text-2xl font-bold text-green-400 mb-6">Create Account</h2>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-gray-300 mb-2">Full Name</label>
+          <input type="text" id="signupName" class="w-full px-4 py-2 rounded-lg bg-gray-800 border border-gray-700 focus:border-green-500 focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-gray-300 mb-2">Email</label>
+          <input type="email" id="signupEmail" class="w-full px-4 py-2 rounded-lg bg-gray-800 border border-gray-700 focus:border-green-500 focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-gray-300 mb-2">Password</label>
+          <input type="password" id="signupPassword" class="w-full px-4 py-2 rounded-lg bg-gray-800 border border-gray-700 focus:border-green-500 focus:outline-none">
+        </div>
+        <div class="flex items-center space-x-4">
+          <div>
+            <label class="block text-gray-300 mb-2">CAPTCHA</label>
+            <div class="flex items-center space-x-2">
+              <input type="text" id="signupCaptchaInput" class="w-32 px-4 py-2 rounded-lg bg-gray-800 border border-gray-700 focus:border-green-500 focus:outline-none">
+              <span id="signupCaptchaCode" class="captcha-code text-green-400"></span>
+              <button onclick="generateCaptcha('signup')" class="text-gray-400 hover:text-green-400">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                  <path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <button onclick="signupUser()" class="w-full mt-6 px-6 py-3 rounded-lg bg-gradient-to-r from-blue-500 to-green-500 text-white font-semibold hover:from-blue-600 hover:to-green-600 transition-all">
+          Create Account
+        </button>
+      </div>
+    </div>
+
+    <!-- Profile Form -->
+    <div id="profileForm" class="bg-gray-900 rounded-xl p-6 glow-box hidden">
+      <h2 class="text-2xl font-bold text-green-400 mb-6">Cognitive Profile Setup</h2>
+      <div id="profileInfo" class="mb-6">
+        <p class="text-gray-300">Veronica AI will analyze your cognitive patterns to build a personalized learning path.</p>
+      </div>
+
+      <!-- Initial Profile Form -->
+      <div id="initialProfileForm">
+        <div class="space-y-4 mb-6">
+          <div>
+            <label class="block text-gray-300 mb-2">School Name</label>
+            <input type="text" id="schoolName" class="w-full px-4 py-2 rounded-lg bg-gray-800 border border-gray-700 focus:border-green-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-gray-300 mb-2">School Location</label>
+            <input type="text" id="schoolLocation" class="w-full px-4 py-2 rounded-lg bg-gray-800 border border-gray-700 focus:border-green-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-gray-300 mb-2">Your Email</label>
+            <input type="email" id="profileEmail" class="w-full px-4 py-2 rounded-lg bg-gray-800 border border-gray-700 focus:border-green-500 focus:outline-none">
+          </div>
+        </div>
+        <button onclick="generateCognitiveQuestions()" class="w-full px-6 py-3 rounded-lg bg-gradient-to-r from-blue-500 to-green-500 text-white font-semibold hover:from-blue-600 hover:to-green-600 transition-all">
+          Generate Cognitive Profile
+        </button>
+      </div>
+
+      <!-- Cognitive Questions -->
+      <div id="cognitiveQuestions" class="hidden">
+        <div class="thinking-bubble">
+          <p class="text-gray-300" id="cognitiveQuestionText">Loading questions from Veronica AI...</p>
+        </div>
+        <div id="questionOptions" class="space-y-3 mt-4"></div>
+        <button id="nextQuestionBtn" onclick="nextQuestion()" class="w-full mt-6 px-6 py-3 rounded-lg bg-gradient-to-r from-blue-500 to-green-500 text-white font-semibold hover:from-blue-600 hover:to-green-600 transition-all hidden">
+          Next Question
+        </button>
+      </div>
+
+      <!-- Profile Results -->
+      <div id="profileResults" class="hidden">
+        <h3 class="text-xl font-bold text-green-400 mb-4">Your Cognitive Profile</h3>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+          <div class="profile-card p-6 rounded-lg">
+            <h4 class="font-bold text-lg mb-4">Thinking Style</h4>
+            <div class="flex items-center mb-2">
+              <span class="w-24 text-gray-400">Analytical</span>
+              <div class="gauge-container">
+                <div id="analyticalGauge" class="gauge-fill" style="width: 50%"></div>
+              </div>
+              <span class="w-24 text-right text-gray-400">Creative</span>
+            </div>
+            <div class="flex items-center mb-2">
+              <span class="w-24 text-gray-400">Sequential</span>
+              <div class="gauge-container">
+                <div id="sequentialGauge" class="gauge-fill" style="width: 50%"></div>
+              </div>
+              <span class="w-24 text-right text-gray-400">Holistic</span>
+            </div>
+            <div class="flex items-center">
+              <span class="w-24 text-gray-400">Theoretical</span>
+              <div class="gauge-container">
+                <div id="theoreticalGauge" class="gauge-fill" style="width: 50%"></div>
+              </div>
+              <span class="w-24 text-right text-gray-400">Practical</span>
+            </div>
+          </div>
+          
+          <div class="profile-card p-6 rounded-lg">
+            <h4 class="font-bold text-lg mb-4">Emotion Bias</h4>
+            <div class="flex items-center mb-2">
+              <span class="w-24 text-gray-400">Confident</span>
+              <div class="gauge-container">
+                <div id="confidentGauge" class="gauge-fill" style="width: 50%"></div>
+              </div>
+              <span class="w-24 text-right text-gray-400">Cautious</span>
+            </div>
+            <div class="flex items-center mb-2">
+              <span class="w-24 text-gray-400">Optimistic</span>
+              <div class="gauge-container">
+                <div id="optimisticGauge" class="gauge-fill" style="width: 50%"></div>
+              </div>
+              <span class="w-24 text-right text-gray-400">Realistic</span>
+            </div>
+            <div class="flex items-center">
+              <span class="w-24 text-gray-400">Independent</span>
+              <div class="gauge-container">
+                <div id="independentGauge" class="gauge-fill" style="width: 50%"></div>
+              </div>
+              <span class="w-24 text-right text-gray-400">Collaborative</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="profile-card p-6 rounded-lg mb-6">
+          <h4 class="font-bold text-lg mb-4 text-green-400">Veronica AI Suggestions</h4>
+          <div id="aiSuggestions" class="text-gray-300">
+            <p>Analyzing your cognitive patterns...</p>
+          </div>
+        </div>
+        
+        <button onclick="saveProfile()" class="w-full px-6 py-3 rounded-lg bg-gradient-to-r from-blue-500 to-green-500 text-white font-semibold hover:from-blue-600 hover:to-green-600 transition-all">
+          Save Profile & Continue to ENIGMA
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // User data and state
+    let users = JSON.parse(localStorage.getItem('enigmaUsers')) || [];
+    let currentUser = null;
+    let cognitiveQuestions = [];
+    let currentQuestionIndex = 0;
+    let cognitiveAnswers = [];
+    let cognitiveProfile = {};
+    let loginCaptcha = '';
+    let signupCaptcha = '';
+
+    // Initialize the page
+    document.addEventListener('DOMContentLoaded', function() {
+      generateCaptcha('login');
+      generateCaptcha('signup');
+      
+      // Check if user is already logged in
+      const loggedInUser = localStorage.getItem('enigmaCurrentUser');
+      if (loggedInUser) {
+        currentUser = JSON.parse(loggedInUser);
+        if (currentUser.cognitiveProfile) {
+          showTab('profile');
+          showProfileResults(currentUser.cognitiveProfile);
+        } else {
+          showTab('profile');
+        }
+      }
+    });
+
+    // Tab navigation
+    function showTab(tabName) {
+      document.getElementById('loginForm').classList.add('hidden');
+      document.getElementById('signupForm').classList.add('hidden');
+      document.getElementById('profileForm').classList.add('hidden');
+      
+      document.getElementById('loginTabBtn').classList.remove('bg-green-600', 'text-white');
+      document.getElementById('loginTabBtn').classList.add('bg-gray-700', 'text-gray-300');
+      document.getElementById('signupTabBtn').classList.remove('bg-green-600', 'text-white');
+      document.getElementById('signupTabBtn').classList.add('bg-gray-700', 'text-gray-300');
+      document.getElementById('profileTabBtn').classList.remove('bg-green-600', 'text-white');
+      document.getElementById('profileTabBtn').classList.add('bg-gray-700', 'text-gray-300');
+      
+      if (tabName === 'login') {
+        document.getElementById('loginForm').classList.remove('hidden');
+        document.getElementById('loginTabBtn').classList.add('bg-green-600', 'text-white');
+      } else if (tabName === 'signup') {
+        document.getElementById('signupForm').classList.remove('hidden');
+        document.getElementById('signupTabBtn').classList.add('bg-green-600', 'text-white');
+      } else if (tabName === 'profile') {
+        document.getElementById('profileForm').classList.remove('hidden');
+        document.getElementById('profileTabBtn').classList.add('bg-green-600', 'text-white');
+      }
+    }
+
+    // CAPTCHA functions
+    function generateCaptcha(type) {
+      const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      let captcha = '';
+      for (let i = 0; i < 6; i++) {
+        captcha += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      
+      if (type === 'login') {
+        loginCaptcha = captcha;
+        document.getElementById('loginCaptchaCode').textContent = captcha;
+        document.getElementById('loginCaptchaInput').value = '';
+      } else {
+        signupCaptcha = captcha;
+        document.getElementById('signupCaptchaCode').textContent = captcha;
+        document.getElementById('signupCaptchaInput').value = '';
+      }
+    }
+
+    function validateCaptcha(type, input) {
+      if (type === 'login') {
+        return input === loginCaptcha;
+      } else {
+        return input === signupCaptcha;
+      }
+    }
+
+    // Auth functions
+    function loginUser() {
+      const email = document.getElementById('loginEmail').value;
+      const password = document.getElementById('loginPassword').value;
+      const captcha = document.getElementById('loginCaptchaInput').value;
+      
+      if (!validateCaptcha('login', captcha)) {
+        showToast('Invalid CAPTCHA code', 'error');
+        generateCaptcha('login');
+        return;
+      }
+      
+      const user = users.find(u => u.email === email && u.password === password);
+      if (user) {
+        currentUser = user;
+        localStorage.setItem('enigmaCurrentUser', JSON.stringify(user));
+        showToast('Login successful!', 'success');
+        showTab('profile');
+        
+        if (user.cognitiveProfile) {
+          showProfileResults(user.cognitiveProfile);
+        }
+      } else {
+        showToast('Invalid email or password', 'error');
+      }
+    }
+
+    function signupUser() {
+      const name = document.getElementById('signupName').value;
+      const email = document.getElementById('signupEmail').value;
+      const password = document.getElementById('signupPassword').value;
+      const captcha = document.getElementById('signupCaptchaInput').value;
+      
+      if (!validateCaptcha('signup', captcha)) {
+        showToast('Invalid CAPTCHA code', 'error');
+        generateCaptcha('signup');
+        return;
+      }
+      
+      if (users.some(u => u.email === email)) {
+        showToast('Email already registered', 'error');
+        return;
+      }
+      
+      const newUser = {
+        name,
+        email,
+        password,
+        cognitiveProfile: null
+      };
+      
+      users.push(newUser);
+      localStorage.setItem('enigmaUsers', JSON.stringify(users));
+      currentUser = newUser;
+      localStorage.setItem('enigmaCurrentUser', JSON.stringify(newUser));
+      
+      showToast('Account created successfully!', 'success');
+      showTab('profile');
+      
+      // Pre-fill profile email
+      document.getElementById('profileEmail').value = email;
+    }
+
+    // Profile functions
+    function generateCognitiveQuestions() {
+      const schoolName = document.getElementById('schoolName').value;
+      const schoolLocation = document.getElementById('schoolLocation').value;
+      const email = document.getElementById('profileEmail').value;
+      
+      if (!schoolName || !schoolLocation || !email) {
+        showToast('Please fill all fields', 'error');
+        return;
+      }
+      
+      // Update user info
+      currentUser.schoolName = schoolName;
+      currentUser.schoolLocation = schoolLocation;
+      currentUser.email = email;
+      localStorage.setItem('enigmaCurrentUser', JSON.stringify(currentUser));
+      
+      // Show loading state
+      document.getElementById('initialProfileForm').classList.add('hidden');
+      document.getElementById('cognitiveQuestions').classList.remove('hidden');
+      document.getElementById('cognitiveQuestionText').innerHTML = 
+        '<span class="ai-loading"></span> Veronica AI is generating your cognitive assessment...';
+      
+      // Call Mistral AI API to generate cognitive questions
+      const prompt = `Generate 5 cognitive assessment questions to determine a student's learning style, thinking patterns, and emotional biases. Each question should have 4 options that map to different cognitive dimensions (analytical, creative, sequential, holistic, theoretical, practical, confident, cautious, optimistic, realistic, independent, collaborative). Format the response as a JSON array with each question having "question" text and "options" array with each option having "text" and "dimension" properties.`;
+      
+      fetch("https://api.mistral.ai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer x4FTLzA5S3mjqJX42QYspPDuOfrLGpTJ"
+        },
+        body: JSON.stringify({
+          model: "mistral-large-latest",
+          messages: [{ role: "user", content: prompt }],
+          response_format: { type: "json_object" }
+        })
+      })
+      .then(response => {
+        if (!response.ok) {
+          throw new Error('API request failed');
+        }
+        return response.json();
+      })
+      .then(data => {
+        try {
+          const responseContent = data.choices[0].message.content;
+          const jsonResponse = JSON.parse(responseContent);
+          
+          if (jsonResponse.questions) {
+            cognitiveQuestions = jsonResponse.questions;
+            showQuestion(0);
+          } else {
+            throw new Error('Invalid response format');
+          }
+        } catch (e) {
+          console.error("Error parsing AI response:", e);
+          showToast('Failed to generate questions. Using default set.', 'error');
+          loadDefaultQuestions();
+        }
+      })
+      .catch(error => {
+        console.error("Error fetching cognitive questions:", error);
+        showToast('Failed to connect to AI. Using default questions.', 'error');
+        loadDefaultQuestions();
+      });
+    }
+
+    function loadDefaultQuestions() {
+      cognitiveQuestions = [
+        {
+          question: "When learning a new concept, do you prefer to:",
+          options: [
+            { text: "Break it down into smaller parts and analyze each one", dimension: "analytical" },
+            { text: "See the big picture first and then fill in details", dimension: "holistic" },
+            { text: "Try it out hands-on immediately", dimension: "practical" },
+            { text: "Relate it to something you already know", dimension: "theoretical" }
+          ]
+        },
+        {
+          question: "When faced with a difficult problem, you usually:",
+          options: [
+            { text: "Follow a step-by-step approach", dimension: "sequential" },
+            { text: "Jump between different ideas until something works", dimension: "creative" },
+            { text: "Look for patterns or similarities to past problems", dimension: "holistic" },
+            { text: "Ask others for their perspectives", dimension: "collaborative" }
+          ]
+        },
+        {
+          question: "How do you feel when encountering a completely new subject?",
+          options: [
+            { text: "Excited to explore and master it", dimension: "confident" },
+            { text: "Cautious until I understand the basics", dimension: "cautious" },
+            { text: "Optimistic that I'll figure it out", dimension: "optimistic" },
+            { text: "Realistic about the time it will take to learn", dimension: "realistic" }
+          ]
+        },
+        {
+          question: "When working on a project, you prefer to:",
+          options: [
+            { text: "Work independently at your own pace", dimension: "independent" },
+            { text: "Collaborate with others to combine ideas", dimension: "collaborative" },
+            { text: "Follow a clear plan from start to finish", dimension: "sequential" },
+            { text: "Experiment with different approaches", dimension: "creative" }
+          ]
+        },
+        {
+          question: "Your ideal learning environment is:",
+          options: [
+            { text: "Structured with clear objectives", dimension: "sequential" },
+            { text: "Flexible with room for exploration", dimension: "holistic" },
+            { text: "Hands-on with practical applications", dimension: "practical" },
+            { text: "Theoretical with deep conceptual discussions", dimension: "theoretical" }
+          ]
+        }
+      ];
+      showQuestion(0);
+    }
+
+    function showQuestion(index) {
+      if (index >= cognitiveQuestions.length) {
+        analyzeCognitiveProfile();
+        return;
+      }
+      
+      currentQuestionIndex = index;
+      const question = cognitiveQuestions[index];
+      
+      document.getElementById('cognitiveQuestionText').textContent = question.question;
+      const optionsContainer = document.getElementById('questionOptions');
+      optionsContainer.innerHTML = '';
+      
+      question.options.forEach((option, i) => {
+        const div = document.createElement('div');
+        div.className = 'flex items-center';
+        
+        const input = document.createElement('input');
+        input.type = 'radio';
+        input.name = 'cognitiveOption';
+        input.id = `option-${index}-${i}`;
+        input.value = i;
+        input.className = 'h-4 w-4 text-green-600 focus:ring-green-500';
+        
+        const label = document.createElement('label');
+        label.htmlFor = `option-${index}-${i}`;
+        label.className = 'ml-3 block text-gray-300';
+        label.textContent = option.text;
+        
+        div.appendChild(input);
+        div.appendChild(label);
+        optionsContainer.appendChild(div);
+      });
+      
+      document.getElementById('nextQuestionBtn').classList.remove('hidden');
+    }
+
+    function nextQuestion() {
+      const selectedOption = document.querySelector('input[name="cognitiveOption"]:checked');
+      if (!selectedOption) {
+        showToast('Please select an answer', 'error');
+        return;
+      }
+      
+      const question = cognitiveQuestions[currentQuestionIndex];
+      const answer = question.options[selectedOption.value];
+      
+      cognitiveAnswers.push({
+        question: question.question,
+        answer: answer.text,
+        dimension: answer.dimension
+      });
+      
+      showQuestion(currentQuestionIndex + 1);
+    }
+
+    function analyzeCognitiveProfile() {
+      document.getElementById('cognitiveQuestions').classList.add('hidden');
+      document.getElementById('profileResults').classList.remove('hidden');
+      
+      // Count dimension selections
+      const dimensionCounts = {};
+      cognitiveAnswers.forEach(answer => {
+        dimensionCounts[answer.dimension] = (dimensionCounts[answer.dimension] || 0) + 1;
+      });
+      
+      // Calculate scores (0-100) for each dimension pair
+      const maxPossible = cognitiveQuestions.length;
+      
+      // Thinking style dimensions
+      const analyticalScore = Math.round(((dimensionCounts['analytical'] || 0) / maxPossible) * 100);
+      const creativeScore = Math.round(((dimensionCounts['creative'] || 0) / maxPossible) * 100);
+      const sequentialScore = Math.round(((dimensionCounts['sequential'] || 0) / maxPossible) * 100);
+      const holisticScore = Math.round(((dimensionCounts['holistic'] || 0) / maxPossible) * 100);
+      const theoreticalScore = Math.round(((dimensionCounts['theoretical'] || 0) / maxPossible) * 100);
+      const practicalScore = Math.round(((dimensionCounts['practical'] || 0) / maxPossible) * 100);
+      
+      // Emotion bias dimensions
+      const confidentScore = Math.round(((dimensionCounts['confident'] || 0) / maxPossible) * 100);
+      const cautiousScore = Math.round(((dimensionCounts['cautious'] || 0) / maxPossible) * 100);
+      const optimisticScore = Math.round(((dimensionCounts['optimistic'] || 0) / maxPossible) * 100);
+      const realisticScore = Math.round(((dimensionCounts['realistic'] || 0) / maxPossible) * 100);
+      const independentScore = Math.round(((dimensionCounts['independent'] || 0) / maxPossible) * 100);
+      const collaborativeScore = Math.round(((dimensionCounts['collaborative'] || 0) / maxPossible) * 100);
+      
+      // Update gauge visuals
+      document.getElementById('analyticalGauge').style.width = `${analyticalScore}%`;
+      document.getElementById('sequentialGauge').style.width = `${sequentialScore}%`;
+      document.getElementById('theoreticalGauge').style.width = `${theoreticalScore}%`;
+      document.getElementById('confidentGauge').style.width = `${confidentScore}%`;
+      document.getElementById('optimisticGauge').style.width = `${optimisticScore}%`;
+      document.getElementById('independentGauge').style.width = `${independentScore}%`;
+      
+      // Store profile data
+      cognitiveProfile = {
+        thinkingStyle: {
+          analytical: analyticalScore,
+          creative: creativeScore,
+          sequential: sequentialScore,
+          holistic: holisticScore,
+          theoretical: theoreticalScore,
+          practical: practicalScore
+        },
+        emotionBias: {
+          confident: confidentScore,
+          cautious: cautiousScore,
+          optimistic: optimisticScore,
+          realistic: realisticScore,
+          independent: independentScore,
+          collaborative: collaborativeScore
+        },
+        answers: cognitiveAnswers
+      };
+      
+      // Generate AI suggestions
+      generateAISuggestions();
+    }
+
+    function generateAISuggestions() {
+      document.getElementById('aiSuggestions').innerHTML = 
+        '<span class="ai-loading"></span> Veronica AI is generating personalized suggestions...';
+      
+      const profileSummary = `Thinking Style: 
+        Analytical ${cognitiveProfile.thinkingStyle.analytical}% vs Creative ${cognitiveProfile.thinkingStyle.creative}%, 
+        Sequential ${cognitiveProfile.thinkingStyle.sequential}% vs Holistic ${cognitiveProfile.thinkingStyle.holistic}%, 
+        Theoretical ${cognitiveProfile.thinkingStyle.theoretical}% vs Practical ${cognitiveProfile.thinkingStyle.practical}%
+        
+        Emotion Bias: 
+        Confident ${cognitiveProfile.emotionBias.confident}% vs Cautious ${cognitiveProfile.emotionBias.cautious}%, 
+        Optimistic ${cognitiveProfile.emotionBias.optimistic}% vs Realistic ${cognitiveProfile.emotionBias.realistic}%, 
+        Independent ${cognitiveProfile.emotionBias.independent}% vs Collaborative ${cognitiveProfile.emotionBias.collaborative}%`;
+      
+      const prompt = `Based on this cognitive profile of a student, provide 3-4 specific learning recommendations to optimize their educational experience. Focus on their thinking style and emotional biases. Be concise but insightful. Format as bullet points with emoji icons. Profile:\n\n${profileSummary}`;
+      
+      fetch("https://api.mistral.ai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer x4FTLzA5S3mjqJX42QYspPDuOfrLGpTJ"
+        },
+        body: JSON.stringify({
+          model: "mistral-large-latest",
+          messages: [{ role: "user", content: prompt }]
+        })
+      })
+      .then(response => response.json())
+      .then(data => {
+        const suggestions = data.choices[0].message.content;
+        document.getElementById('aiSuggestions').innerHTML = suggestions.replace(/\n/g, '<br>');
+      })
+      .catch(error => {
+        console.error("Error fetching AI suggestions:", error);
+        document.getElementById('aiSuggestions').innerHTML = `
+          <p>🔍 <strong>Analytical Focus:</strong> You learn best when concepts are broken down systematically.</p>
+          <p>📊 <strong>Structured Approach:</strong> Benefit from step-by-step learning paths with clear milestones.</p>
+          <p>🤔 <strong>Theoretical Foundation:</strong> Understanding underlying principles will enhance your retention.</p>
+          <p>⚡ <strong>Confident Execution:</strong> Your confidence suggests you can handle challenging material.</p>
+        `;
+      });
+    }
+
+    function saveProfile() {
+      currentUser.cognitiveProfile = cognitiveProfile;
+      localStorage.setItem('enigmaCurrentUser', JSON.stringify(currentUser));
+      
+      // Update users array
+      const userIndex = users.findIndex(u => u.email === currentUser.email);
+      if (userIndex !== -1) {
+        users[userIndex] = currentUser;
+        localStorage.setItem('enigmaUsers', JSON.stringify(users));
+      }
+      
+      showToast('Cognitive profile saved successfully!', 'success');
+      
+      // Redirect to index.html after 2 seconds
+      setTimeout(() => {
+        window.location.href = 'index.html';
+      }, 2000);
+    }
+
+    function showProfileResults(profile) {
+      document.getElementById('initialProfileForm').classList.add('hidden');
+      document.getElementById('cognitiveQuestions').classList.add('hidden');
+      document.getElementById('profileResults').classList.remove('hidden');
+      
+      // Update gauge visuals
+      document.getElementById('analyticalGauge').style.width = `${profile.thinkingStyle.analytical}%`;
+      document.getElementById('sequentialGauge').style.width = `${profile.thinkingStyle.sequential}%`;
+      document.getElementById('theoreticalGauge').style.width = `${profile.thinkingStyle.theoretical}%`;
+      document.getElementById('confidentGauge').style.width = `${profile.emotionBias.confident}%`;
+      document.getElementById('optimisticGauge').style.width = `${profile.emotionBias.optimistic}%`;
+      document.getElementById('independentGauge').style.width = `${profile.emotionBias.independent}%`;
+      
+      // Show saved suggestions
+      if (profile.suggestions) {
+        document.getElementById('aiSuggestions').innerHTML = profile.suggestions;
+      } else {
+        document.getElementById('aiSuggestions').innerHTML = `
+          <p>🔍 <strong>Analytical Focus:</strong> You learn best when concepts are broken down systematically.</p>
+          <p>📊 <strong>Structured Approach:</strong> Benefit from step-by-step learning paths with clear milestones.</p>
+          <p>🤔 <strong>Theoretical Foundation:</strong> Understanding underlying principles will enhance your retention.</p>
+          <p>⚡ <strong>Confident Execution:</strong> Your confidence suggests you can handle challenging material.</p>
+        `;
+      }
+    }
+
+    // Toast notification
+    function showToast(message, type) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      
+      if (type === 'error') {
+        toast.style.backgroundColor = '#ef4444';
+      } else if (type === 'success') {
+        toast.style.backgroundColor = '#10b981';
+      } else {
+        toast.style.backgroundColor = '#3b82f6';
+      }
+      
+      toast.classList.add('show');
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 3000);
+    }
+  </script>
+</body>
+</html>
